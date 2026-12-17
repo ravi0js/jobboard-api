@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use Tests\TestCase;
 use App\Models\Job;
 use App\Models\JobApplication;
+use App\Notifications\ApplicationStatusUpdated;
+use Illuminate\Support\Facades\Notification;
 
 class JobApplicationTest extends TestCase
 {
@@ -72,7 +74,7 @@ class JobApplicationTest extends TestCase
 
         $response = $this->getJson('/api/my-applications');
         $response->assertStatus(200)
-                 ->assertJsonStructure(['data']);
+                 ->assertJsonPath('data.0.job.employer.id', $job->user_id);
     }
 
     public function test_employer_can_update_application_status(): void
@@ -110,5 +112,45 @@ class JobApplicationTest extends TestCase
         $response->assertStatus(200);
 
         $this->assertDatabaseMissing('job_applications', ['id' => $application->id]);
+    }
+
+    public function test_candidate_cannot_apply_to_expired_job(): void
+    {
+        $this->actingAsCandidate();
+        $job = Job::factory()->create(['expires_at' => now()->subMinute()]);
+
+        $this->postJson("/api/jobs/{$job->id}/apply")->assertStatus(422);
+        $this->assertDatabaseCount('job_applications', 0);
+    }
+
+    public function test_candidate_is_notified_only_when_status_changes(): void
+    {
+        Notification::fake();
+        [$employer] = $this->actingAsEmployer();
+        $candidate   = $this->createCandidate();
+        $application = JobApplication::create([
+            'job_id'  => Job::factory()->create(['user_id' => $employer->id])->id,
+            'user_id' => $candidate->id,
+            'status'  => 'pending',
+        ]);
+
+        $this->putJson("/api/applications/{$application->id}/status", ['status' => 'accepted'])->assertStatus(200);
+        $this->putJson("/api/applications/{$application->id}/status", ['status' => 'accepted'])->assertStatus(200);
+
+        Notification::assertSentToTimes($candidate, ApplicationStatusUpdated::class, 1);
+    }
+
+    public function test_employer_cannot_update_status_on_others_job(): void
+    {
+        Notification::fake();
+        $this->actingAsEmployer();
+        $application = JobApplication::create([
+            'job_id'  => Job::factory()->create()->id,
+            'user_id' => $this->createCandidate()->id,
+            'status'  => 'pending',
+        ]);
+
+        $this->putJson("/api/applications/{$application->id}/status", ['status' => 'accepted'])->assertStatus(403);
+        Notification::assertNothingSent();
     }
 }

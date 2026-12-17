@@ -38,7 +38,6 @@ class RateLimitTest extends TestCase
                  ->assertJsonFragment(['message' => 'Too many requests. Please slow down.']);
     }
 
-    /*
     public function test_job_creation_rate_limit(): void
     {
         [$employer] = $this->actingAsEmployer();
@@ -68,7 +67,21 @@ class RateLimitTest extends TestCase
         $response->assertStatus(429)
                  ->assertJsonFragment(['message' => 'Too many job posts. Limit is 10 per minute.']);
     }
-    */
+
+    public function test_changing_a_job_does_not_reset_login_rate_limit(): void
+    {
+        [$employer] = $this->actingAsEmployer();
+        $job   = Job::factory()->create(['user_id' => $employer->id]);
+        $login = ['email' => $employer->email, 'password' => 'wrongpassword'];
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/auth/login', $login);
+        }
+
+        $this->putJson("/api/jobs/{$job->id}", ['title' => 'Changed'])->assertStatus(200);
+
+        $this->postJson('/api/auth/login', $login)->assertStatus(429);
+    }
 
     public function test_job_creation_requires_auth(): void
     {

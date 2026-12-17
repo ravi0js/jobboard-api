@@ -6,7 +6,7 @@
     "contact": { "email": "ravi194455@gmail.com", "name": "Ravi Kumar" },
     "version": "1.0.0"
   },
-  "servers": [{ "url": "http://localhost:8000/api", "description": "Local Development" }],
+  "servers": [{ "url": "/api", "description": "This server" }],
   "paths": {
     "/auth/register": {
       "post": {
@@ -50,7 +50,7 @@
       "post": {
         "tags": ["Jobs"], "summary": "Create a job (Employer only)",
         "security": [{"sanctum":[]}],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "required": ["category_id","title","description","location","type"], "properties": { "category_id": {"type":"integer","example":1}, "title": {"type":"string","example":"Senior PHP Developer"}, "description": {"type":"string","example":"We need a strong PHP developer"}, "location": {"type":"string","example":"Bangalore"}, "type": {"type":"string","enum":["full-time","part-time","remote","contract"],"example":"full-time"}, "salary_min": {"type":"number","example":800000}, "salary_max": {"type":"number","example":1200000} } } } } },
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "required": ["category_id","title","description","location","type"], "properties": { "category_id": {"type":"integer","example":1}, "title": {"type":"string","example":"Senior PHP Developer"}, "description": {"type":"string","example":"We need a strong PHP developer"}, "location": {"type":"string","example":"Bangalore"}, "type": {"type":"string","enum":["full-time","part-time","remote","contract"],"example":"full-time"}, "salary_min": {"type":"number","example":800000}, "salary_max": {"type":"number","example":1200000}, "expires_at": {"type":"string","format":"date"} } } } } },
         "responses": { "201": {"description":"Job created"}, "403": {"description":"Unauthorized - Employer only"} }
       }
     },
@@ -64,11 +64,11 @@
         "tags": ["Jobs"], "summary": "Update a job (Employer only)",
         "security": [{"sanctum":[]}],
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],
-        "requestBody": { "content": { "application/json": { "schema": { "properties": { "title": {"type":"string"}, "description": {"type":"string"}, "location": {"type":"string"}, "type": {"type":"string","enum":["full-time","part-time","remote","contract"]}, "status": {"type":"string","enum":["open","closed"]}, "salary_min": {"type":"number"}, "salary_max": {"type":"number"} } } } } },
+        "requestBody": { "content": { "application/json": { "schema": { "properties": { "title": {"type":"string"}, "description": {"type":"string"}, "location": {"type":"string"}, "type": {"type":"string","enum":["full-time","part-time","remote","contract"]}, "status": {"type":"string","enum":["open","closed"]}, "salary_min": {"type":"number"}, "salary_max": {"type":"number"}, "category_id": {"type":"integer"}, "expires_at": {"type":"string","format":"date"} } } } } },
         "responses": { "200": {"description":"Job updated"}, "403": {"description":"Unauthorized"} }
       },
       "delete": {
-        "tags": ["Jobs"], "summary": "Delete a job (Employer only)",
+        "tags": ["Jobs"], "summary": "Delete a job (own job, or any job as admin)",
         "security": [{"sanctum":[]}],
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],
         "responses": { "200": {"description":"Job deleted"}, "403": {"description":"Unauthorized"} }
@@ -139,7 +139,7 @@
         "tags": ["Categories"], "summary": "Delete a category (Admin only)",
         "security": [{"sanctum":[]}],
         "parameters": [{"name":"id","in":"path","required":true,"schema":{"type":"integer"}}],
-        "responses": { "200": {"description":"Category deleted"}, "403": {"description":"Admin only"} }
+        "responses": { "200": {"description":"Category deleted"}, "403": {"description":"Admin only"}, "409": {"description":"Category still has jobs"} }
       }
     }
   },

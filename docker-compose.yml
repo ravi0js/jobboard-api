@@ -13,6 +13,20 @@ services:
       - jobboard
     user: "1000:984"
 
+  # Sends queued emails
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: jobboard_queue
+    restart: unless-stopped
+    command: php artisan queue:work --tries=3
+    volumes:
+      - .:/var/www/html
+    networks:
+      - jobboard
+    user: "1000:984"
+
   mysql:
     image: mysql:8.0
     container_name: jobboard_mysql
@@ -23,9 +37,14 @@ services:
       MYSQL_PASSWORD: secret
       MYSQL_USER: jobboard
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-psecret"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
     networks:
       - jobboard
 
@@ -34,7 +53,7 @@ services:
     container_name: jobboard_redis
     restart: unless-stopped
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     networks:
       - jobboard
 

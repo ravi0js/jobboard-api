@@ -36,7 +36,7 @@ return [
 
         'array' => [
             'driver' => 'array',
-            'serialize' => false,
+            'serialize' => true, // behave like Redis, so tests catch uncacheable values
         ],
 
         'database' => [

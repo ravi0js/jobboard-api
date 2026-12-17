@@ -43,10 +43,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             Route::post('/jobs',                [JobController::class, 'store']);
         });
         Route::put('/jobs/{id}',                        [JobController::class, 'update']);
-        Route::delete('/jobs/{id}',                     [JobController::class, 'destroy']);
         Route::get('/my-jobs',                          [JobController::class, 'myJobs']);
         Route::get('/jobs/{jobId}/applications',        [JobApplicationController::class, 'jobApplications']);
         Route::put('/applications/{id}/status',         [JobApplicationController::class, 'updateStatus']);
+    });
+
+    // Employer (own jobs) or admin (any job)
+    Route::middleware('role:employer,admin')->group(function () {
+        Route::delete('/jobs/{id}',             [JobController::class, 'destroy']);
     });
 
     // Admin only

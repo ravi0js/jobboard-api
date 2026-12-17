@@ -1,6 +1,6 @@
 # JobBoard API
 
-A production-grade **Job Board REST API** built with Laravel, demonstrating real-world backend development skills including authentication, RBAC, caching, testing, and containerisation.
+A **Job Board REST API** built with Laravel, demonstrating real-world backend development skills including authentication, RBAC, caching, testing, and containerisation.
 
 ## 🚀 Live API Documentation
 
@@ -16,9 +16,9 @@ A production-grade **Job Board REST API** built with Laravel, demonstrating real
 | Authentication | Laravel Sanctum (Token-based) |
 | Authorisation | Custom RBAC Middleware |
 | Database | MySQL 8.0 |
-| Caching | Redis |
+| Caching & Queues | Redis |
 | Containerisation | Docker + Docker Compose |
-| Testing | PHPUnit (27 tests, 57 assertions) |
+| Testing | PHPUnit (54 tests) |
 | API Docs | Swagger / OpenAPI 3.0 |
 | Web Server | Apache |
 
@@ -26,14 +26,16 @@ A production-grade **Job Board REST API** built with Laravel, demonstrating real
 
 ## 📋 Features
 
-- **JWT-style token authentication** via Laravel Sanctum
+- **Token authentication** via Laravel Sanctum
 - **Role-Based Access Control** — Admin, Employer, Candidate
-- **Job listings** with filters (location, type, category, search)
-- **Redis caching** on high-traffic endpoints
+- **Job listings** with filters (location, type, category, search); expired jobs are hidden
+- **Redis caching** on job and category listings, refreshed when data changes
+- **Rate limiting** — 5/min for login and registration, 60/min for the API
+- **Queued emails** to candidates when their application status changes
 - **Job applications** with status tracking (pending → reviewed → accepted/rejected)
-- **27 PHPUnit tests** covering auth, RBAC, jobs, and applications
+- **54 PHPUnit tests** covering auth, RBAC, jobs, applications, categories, caching and rate limits
 - **Swagger UI** for interactive API documentation
-- **Dockerised** — runs with a single command
+- **Dockerised** — app, queue worker, MySQL and Redis
 
 ---
 
@@ -54,7 +56,7 @@ A production-grade **Job Board REST API** built with Laravel, demonstrating real
 | GET | `/api/jobs/{id}` | Public | Get single job |
 | POST | `/api/jobs` | Employer | Create job |
 | PUT | `/api/jobs/{id}` | Employer | Update own job |
-| DELETE | `/api/jobs/{id}` | Employer | Delete own job |
+| DELETE | `/api/jobs/{id}` | Employer, Admin | Delete own job (admins: any job) |
 | GET | `/api/my-jobs` | Employer | List own jobs |
 
 ### Applications
@@ -65,13 +67,14 @@ A production-grade **Job Board REST API** built with Laravel, demonstrating real
 | DELETE | `/api/applications/{id}` | Candidate | Withdraw application |
 | GET | `/api/jobs/{id}/applications` | Employer | View job applications |
 | PUT | `/api/applications/{id}/status` | Employer | Update application status |
+| GET | `/api/applications` | Admin | View all applications |
 
 ### Categories
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/api/categories` | Public | List categories |
 | POST | `/api/categories` | Admin | Create category |
-| DELETE | `/api/categories/{id}` | Admin | Delete category |
+| DELETE | `/api/categories/{id}` | Admin | Delete category (only if it has no jobs) |
 
 ---
 
@@ -91,14 +94,20 @@ cd jobboard-api
 # Copy environment file
 cp .env.example .env
 
-# Start containers
-docker compose up -d --build
+# Start the app, MySQL and Redis, and wait until they are ready
+docker compose up -d --build --wait app mysql redis
+
+# Install PHP dependencies
+docker compose exec app composer install
 
 # Generate app key
 docker compose exec app php artisan key:generate
 
 # Run migrations and seed
 docker compose exec app php artisan migrate --seed
+
+# Start the queue worker
+docker compose up -d
 ```
 
 ### Access
@@ -109,9 +118,22 @@ docker compose exec app php artisan migrate --seed
 
 ## 🧪 Running Tests
 
+The tests use a separate database. Create it once:
+
+```bash
+docker compose exec mysql mysql -uroot -psecret -e "CREATE DATABASE IF NOT EXISTS jobboard_testing; GRANT ALL ON jobboard_testing.* TO 'jobboard'@'%';"
+```
+
+Then run:
+
 ```bash
 docker compose exec app php artisan test
 ```
+
+## ✉️ Emails
+
+By default emails are written to `storage/logs/laravel.log`. To send real ones, set `MAIL_MAILER=smtp` and the other `MAIL_*` settings in `.env`, then restart the `queue` container.
+
 
 ## 🏗 Architecture
 
@@ -123,6 +145,7 @@ app/
 │   └── Controllers/
 │       └── Api/
 │           ├── AuthController.php
+│           ├── CategoryController.php
 │           ├── JobController.php
 │           └── JobApplicationController.php
 ├── Models/
@@ -131,6 +154,8 @@ app/
 │   ├── JobApplication.php
 │   ├── Role.php
 │   └── Category.php
+├── Notifications/
+│   └── ApplicationStatusUpdated.php   # Queued status email
 ├── database/
 │   ├── migrations/                     # All table migrations
 │   ├── factories/                      # Test factories
@@ -140,13 +165,15 @@ app/
 ├── tests/
 │   └── Feature/
 │       ├── AuthTest.php
+│       ├── CategoryTest.php
 │       ├── JobTest.php
-│       └── JobApplicationTest.php
+│       ├── JobApplicationTest.php
+│       └── RateLimitTest.php
 ├── docker-compose.yml
-└── Dockerfile---
-
+└── Dockerfile
 ```
-## 👤 Test Credentials (after seeding)
+
+## 👤 Test Credentials (local only, after seeding)
 
 | Role | Email | Password |
 |---|---|---|
@@ -159,4 +186,3 @@ app/
 ## 📄 License
 
 MIT
-EOF

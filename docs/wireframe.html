@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobBoard API wireframe</title>
+<meta name="claude:search" content="Clickable wireframe of a job board API. Step through eight screens for employer, candidate and admin, and see the HTTP request, each server check and the response behind every button. Black, white and mint layout. Also an app flow, user flow, request lifecycle or architecture walkthrough.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#b8f5d0);--field:light-dark(#b8f5d0,#0f2a1b);--soft:light-dark(#555,#8fc4a5);--line:light-dark(#000,#b8f5d0);--fill:light-dark(#ececec,#16241c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4vw,46px)}h2{font-size:26px}h3{font-size:20px}p{margin:0}
+header,.low{padding:28px max(4vw,16px)}header p{max-width:68ch;margin-top:8px;color:var(--soft)}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:44px;padding:8px 16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.go,nav button[aria-current]{background:var(--ink);color:var(--bg)}
+nav{display:flex;gap:8px;overflow-x:auto;padding:4px max(4vw,16px) 20px}
+nav button{flex:none;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-block:2px solid var(--line)}
+.screen{background:var(--field);padding:28px max(4vw,16px);display:flex;flex-direction:column;gap:16px}
+.server{padding:28px max(4vw,16px);display:flex;flex-direction:column;gap:16px}
+.win{background:var(--bg);border:2px solid var(--line)}
+.bar{display:flex;gap:6px;align-items:center;border-bottom:2px solid var(--line);padding:10px 12px;font-size:14px}
+.bar i{width:11px;height:11px;border:2px solid var(--line);border-radius:50%;flex:none}.bar span{margin-left:8px}
+.in{padding:20px;display:grid;gap:14px;align-content:start;min-height:370px}
+.f small,.card small{display:block;font-size:14px;color:var(--soft)}
+.f div{border:2px solid var(--line);padding:9px 12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{border:2px solid var(--line);padding:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{border:2px solid var(--line);padding:2px 10px;font-size:14px;font-weight:600}
+.ln{height:10px;background:var(--fill);margin-top:7px}.ln.s{width:60%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+code,pre{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}code{overflow-wrap:anywhere}
+.req{background:var(--ink);color:var(--bg);padding:12px 14px;display:block;font-size:15px}
+ol{list-style:none;margin:0;padding:0}
+ol li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;padding-bottom:14px;position:relative}
+ol li::before{content:"";width:16px;height:16px;border:2px solid var(--line);background:var(--field);border-radius:50%;margin:4px 0 0 2px;z-index:1}
+ol li:not(:last-child)::after{content:"";position:absolute;left:9px;top:18px;bottom:-6px;border-left:2px solid var(--line)}
+ol li b{display:block}ol li span{color:var(--soft);font-size:15px}
+li.skip{opacity:.35}li.bad::before{background:var(--ink)}
+li button{font-size:14px;padding:4px 10px;align-self:start}
+li button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+pre{margin:0;border:2px solid var(--line);padding:12px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 8vw}
+dl{margin:14px 0 0}dl div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;border-top:2px solid var(--line);padding:10px 0}dt{font-weight:600}dd{margin:0}
+@media(max-width:680px){main,.low{grid-template-columns:minmax(0,1fr)}.server{border-top:2px solid var(--line)}.in{min-height:0}}
+@media(max-width:440px){dl div{grid-template-columns:minmax(0,1fr);gap:0}}
+</style></head><body>
+<header><h1>How JobBoard works</h1>
+<p>Press the dark button on each screen to follow one job from posting to hiring. The requests and checks come from the code. The project is an API only, so the screens and names are sample designs.</p></header>
+<nav id="tabs" aria-label="Screens"></nav>
+<main><section class="screen" aria-live="polite"><h2 id="title"></h2><div class="win"><div class="bar"><i></i><i></i><i></i><span id="who"></span></div><div class="in" id="wire"></div></div>
+<div class="row"><button id="prev">Previous</button><button id="next">Next</button></div></section>
+<section class="server"><h2>What the server does</h2><code class="req" id="req"></code><div class="row" id="opts"></div><ol id="path"></ol><h3 id="rt"></h3><pre id="res" aria-live="polite"></pre></section></main>
+<section class="low"><div><h2>What it stores</h2><dl>
+<div><dt>roles</dt><dd>Admin, employer or candidate. Each user has one.</dd></div>
+<div><dt>users</dt><dd>Employers own jobs. Candidates own applications.</dd></div>
+<div><dt>categories</dt><dd>Each job belongs to one. A category with jobs can't be deleted.</dd></div>
+<div><dt>jobs</dt><dd>Open or closed, with an optional expiry date.</dd></div>
+<div><dt>job_applications</dt><dd>Links a candidate to a job, once per job.</dd></div></dl></div>
+<div><h2>What runs</h2><dl>
+<div><dt>app</dt><dd>Apache and Laravel. Answers every request.</dd></div>
+<div><dt>queue</dt><dd>Sends emails in the background.</dd></div>
+<div><dt>mysql</dt><dd>Keeps the permanent data.</dd></div>
+<div><dt>redis</dt><dd>Holds cached lists, rate-limit counters and waiting emails.</dd></div>
+<div><dt>GitHub Actions</dt><dd>On a push to main, runs the tests, then deploys to EC2.</dd></div></dl></div></section>
+<script>{
+const $=i=>document.getElementById(i);
+const f=(l,v)=>`<div class="f"><small>${l}</small><div>${v}</div></div>`;
+const card=(t,s,r='')=>`<div class="card"><div><b>${t}</b><small>${s}</small></div>${r}</div>`;
+const tag=t=>`<span class="tag">${t}</span>`, go=t=>`<button class="go" data-go>${t}</button>`;
+const text='<div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div>';
+const msg=m=>`{ "message": "${m}" }`;
+// step: [name, detail, error code, error body]
+const api=['Rate limit','60 requests a minute',429,msg('Too many requests. Please slow down.')];
+const tok=['Token','Sanctum finds the user from the bearer token',401,msg('Unauthenticated.')];
+const role=r=>['Role',`Must be ${r}`,403,msg('Unauthorized. Insufficient permissions.')];
+const own=['Ownership','The job must belong to this employer',403,msg('Unauthorized.')];
+const S=[
+{id:'register',tab:'Register',who:'Visitor',title:'Create an account',wire:f('Name','Asha Rao')+f('Email','asha@example.com')+`<div class="two">${f('Password','••••••••')}${f('Repeat password','••••••••')}</div>`+f('I am','An employer')+go('Create account'),
+ req:'POST /api/auth/register',path:[['Rate limit','5 attempts a minute per IP address',429,msg('Too many login attempts. Try again in 1 minute.')],['Validate','Email is unused. Role is employer or candidate, never admin',422,'{\n  "message": "The email has already been taken.",\n  "errors": { "email": [...] }\n}'],['Save to MySQL','The password is stored as a hash'],['Create token','The client sends it with every later request']],ok:[201,'{\n  "message": "Registration successful",\n  "user": { "id": 4, "name": "Asha Rao", "role": {...} },\n  "token": "1|x8Kd..."\n}']},
+{id:'post-job',tab:'Post a job',who:'Employer',title:'Post a job',wire:f('Title','PHP Developer')+`<div class="two">${f('Category','Backend Development')}${f('Type','Remote')}${f('Location','Bangalore')}${f('Expires','30 Jan 2027')}</div>`+f('Description',text)+go('Publish job'),
+ req:'POST /api/jobs',path:[tok,api,role('an employer'),['Posting limit','10 new jobs a minute',429,msg('Too many job posts. Limit is 10 per minute.')],['Validate','Only checked fields are saved',422,'{\n  "message": "The title field is required.",\n  "errors": { "title": [...] }\n}'],['Save to MySQL','The owner is always the logged-in employer'],['Refresh cache','Old job lists in Redis stop being used']],ok:[201,'{\n  "message": "Job created successfully",\n  "job": { "id": 1, "title": "PHP Developer", ... }\n}']},
+{id:'browse',tab:'Browse jobs',who:'Visitor, no login needed',title:'Find a job',wire:`<div class="two">${f('Location','Bangalore')}${f('Type','Remote')}</div>`+card('PHP Developer','Asha Rao, Bangalore',go('View job'))+card('Laravel Engineer','Dev Mehta, Bangalore',tag('Remote'))+card('API Developer','Nila Das, Bangalore',tag('Remote')),
+ req:'GET /api/jobs?location=Bangalore&type=remote',cache:1,path:[api,['Validate filters','Location, type, category, search and page',422,'{\n  "message": "The selected type is invalid.",\n  "errors": { "type": [...] }\n}'],['Look in Redis','Same filters in the last 5 minutes?'],['Query MySQL','Open, unexpired jobs, 10 a page'],['Save in Redis','Kept for 5 minutes']],ok:[200,'{\n  "current_page": 1,\n  "data": [ { "id": 1, "title": "PHP Developer", ... } ],\n  "total": 3\n}']},
+{id:'apply',tab:'Apply',who:'Candidate',title:'Apply for the job',wire:card('PHP Developer','Asha Rao, Bangalore',tag('Open'))+text+f('Cover letter','I have built PHP APIs for two years.')+f('Resume link','https://example.com/resume')+go('Send application'),
+ req:'POST /api/jobs/1/apply',path:[tok,api,role('a candidate'),['Applying limit','10 applications a minute',429,msg('Too many applications. Limit is 10 per minute.')],['Job is open','Not closed and not expired',422,msg('This job is no longer accepting applications.')],['Save to MySQL','A unique index allows one application per job',422,msg('You have already applied for this job.')]],ok:[201,'{\n  "message": "Application submitted successfully",\n  "application": { "id": 1, "status": "pending", ... }\n}']},
+{id:'my-applications',tab:'My applications',who:'Candidate',title:'Track applications',wire:card('PHP Developer','Asha Rao, Bangalore',tag('Pending'))+card('Laravel Engineer','Dev Mehta, Bangalore',tag('Reviewed'))+card('Support Engineer','Nila Das, Pune',tag('Rejected'))+go('See the employer’s side'),
+ req:'GET /api/my-applications',path:[tok,api,role('a candidate'),['Query MySQL','Only this candidate’s applications, newest first']],ok:[200,'{\n  "current_page": 1,\n  "data": [ { "id": 1, "status": "pending", "job": {...} } ]\n}'],note:'A candidate can withdraw with DELETE /api/applications/{id}, but only while it is pending.'},
+{id:'review',tab:'Review',who:'Employer',title:'Review applicants',wire:card('Kiran Shah','kiran@example.com',tag('Pending'))+text+f('Change status to','Accepted')+go('Save status')+card('Meera Iyer','meera@example.com',tag('Reviewed')),
+ req:'PUT /api/applications/1/status',path:[tok,api,role('an employer'),own,['Validate','Reviewed, accepted or rejected',422,'{\n  "message": "The selected status is invalid.",\n  "errors": { "status": [...] }\n}'],['Save to MySQL','The new status is stored'],['Queue email','Added to Redis, only if the status changed']],ok:[200,'{\n  "message": "Application status updated",\n  "application": { "id": 1, "status": "accepted", ... }\n}']},
+{id:'email',tab:'Email',who:'Candidate’s inbox',title:'Candidate gets the news',wire:f('Subject','Your application for PHP Developer')+'<p>Hello Kiran Shah,</p><p>The status of your application for PHP Developer is now: accepted.</p>'+text+go('See the admin’s side'),
+ req:'php artisan queue:work',path:[['Pick up the email','The queue container reads it from Redis'],['Send','Up to 3 tries, 30 seconds apart','fails','After 3 failed tries, the email is recorded\nin the failed_jobs table.']],ok:['Sent','By default the email is written to\nstorage/logs/laravel.log.\nSet MAIL_MAILER=smtp to send real ones.'],note:'This runs in the background, so the employer never waits for it.'},
+{id:'categories',tab:'Categories',who:'Admin',title:'Manage categories',wire:card('Backend Development','2 jobs',tag('In use'))+card('DevOps','1 job',tag('In use'))+card('Data Science','0 jobs',go('Delete'))+f('New category','Security'),
+ req:'DELETE /api/categories/5',path:[tok,api,role('an admin'),['Category is empty','It must have no jobs',409,msg('This category still has jobs and cannot be deleted.')],['Delete from MySQL','The category is removed'],['Refresh cache','The saved category list is cleared']],ok:[200,msg('Category deleted')],note:'Admins can also add categories and list every application.'}];
+let n=0,bad=-1,hit=false;
+function draw(){const s=S[n];
+ $('tabs').innerHTML=S.map((x,i)=>`<button id="t-${x.id}" data-i="${i}" ${i===n?'aria-current="step"':''}>${x.tab}</button>`).join('');
+ $('title').textContent=s.title;$('who').textContent=s.who;$('wire').innerHTML=s.wire;
+ $('prev').disabled=n===0;$('next').disabled=n===S.length-1;server()}
+function server(){const s=S[n];$('req').textContent=s.req;
+ $('opts').innerHTML=s.cache?`<button id="cache" aria-pressed="${hit}">${hit?'Show first request':'Show repeat request'}</button>`:s.note?`<p>${s.note}</p>`:'';
+ $('path').innerHTML=s.path.map((p,i)=>{const skip=(bad>=0&&i>bad)||(s.cache&&hit&&i>2);
+  const d=s.cache&&i===2?(hit?'Found, so MySQL is skipped':'Not found, so ask MySQL'):p[1];
+  return `<li class="${skip?'skip':''} ${i===bad?'bad':''}"><div><b>${p[0]}</b><span>${d}</span></div>${p[2]?`<button id="e${i}" data-e="${i}" aria-pressed="${i===bad}" aria-label="Show failure at ${p[0]}">Fails${typeof p[2]==='number'?': '+p[2]:''}</button>`:''}</li>`}).join('');
+ const r=bad<0?s.ok:[s.path[bad][2],s.path[bad][3]];
+ $('rt').textContent=typeof r[0]==='number'?`Response ${r[0]}`:bad<0?r[0]:'Failed';$('res').textContent=r[1]}
+function show(i,push=true){n=Math.max(0,Math.min(S.length-1,i));bad=-1;hit=false;draw();
+ const t=$('t-'+S[n].id),b=$('tabs');b.scrollLeft=t.offsetLeft-b.offsetLeft-16;
+ if(push)location.hash=S[n].id}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.i){show(+b.dataset.i);$('t-'+S[n].id).focus()}
+ else if(b.id==='prev')show(n-1);
+ else if(b.id==='next')show(n+1);
+ else if('go' in b.dataset)show(n===S.length-1?0:n+1);
+ else if(b.id==='cache'){hit=!hit;bad=-1;server();$('cache').focus()}
+ else if(b.dataset.e){const i=+b.dataset.e;bad=bad===i?-1:i;hit=false;server();$('e'+i).focus()}});
+const route=()=>{const i=S.findIndex(s=>'#'+s.id===location.hash);if(i!==n||!$('title').textContent)show(i<0?0:i,false)};
+addEventListener('hashchange',route);route();
+}</script></body></html>

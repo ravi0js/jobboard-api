@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Job;
 use App\Models\JobApplication;
+use App\Notifications\ApplicationStatusUpdated;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 
 class JobApplicationController extends Controller
@@ -31,34 +33,31 @@ class JobApplicationController extends Controller
     {
         $job = Job::findOrFail($jobId);
 
-        if ($job->status !== 'open') {
+        if (! $job->isOpen()) {
             return response()->json([
                 'message' => 'This job is no longer accepting applications.'
             ], 422);
         }
 
-        $alreadyApplied = JobApplication::where('job_id', $jobId)
-                                        ->where('user_id', $request->user()->id)
-                                        ->exists();
+        $request->validate([
+            'cover_letter' => 'nullable|string|max:2000',
+            'resume_url'   => 'nullable|url|max:255',
+        ]);
 
-        if ($alreadyApplied) {
+        // The unique index decides, so two simultaneous requests can't both succeed.
+        try {
+            $application = JobApplication::create([
+                'job_id'       => $job->id,
+                'user_id'      => $request->user()->id,
+                'cover_letter' => $request->cover_letter,
+                'resume_url'   => $request->resume_url,
+                'status'       => 'pending',
+            ]);
+        } catch (UniqueConstraintViolationException) {
             return response()->json([
                 'message' => 'You have already applied for this job.'
             ], 422);
         }
-
-        $request->validate([
-            'cover_letter' => 'nullable|string|max:2000',
-            'resume_url'   => 'nullable|url',
-        ]);
-
-        $application = JobApplication::create([
-            'job_id'       => $jobId,
-            'user_id'      => $request->user()->id,
-            'cover_letter' => $request->cover_letter,
-            'resume_url'   => $request->resume_url,
-            'status'       => 'pending',
-        ]);
 
         return response()->json([
             'message'     => 'Application submitted successfully',
@@ -78,7 +77,7 @@ class JobApplicationController extends Controller
     public function myApplications(Request $request)
     {
         $applications = JobApplication::where('user_id', $request->user()->id)
-            ->with(['job:id,title,location,type,status', 'job.employer:id,name'])
+            ->with(['job:id,user_id,title,location,type,status', 'job.employer:id,name'])
             ->latest()
             ->paginate(10);
 
@@ -164,6 +163,10 @@ class JobApplicationController extends Controller
         ]);
 
         $application->update(['status' => $request->status]);
+
+        if ($application->wasChanged('status')) {
+            $application->candidate->notify(new ApplicationStatusUpdated($application->job->title, $application->status));
+        }
 
         return response()->json([
             'message'     => 'Application status updated',

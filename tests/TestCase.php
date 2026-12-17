@@ -28,7 +28,8 @@ abstract class TestCase extends BaseTestCase
     protected function seedRoles(): void
     {
         \DB::statement('SET FOREIGN_KEY_CHECKS=0;');
-        \DB::table('roles')->truncate();
+        // Not truncate(): MySQL commits on it, which forces a full re-migration per test.
+        \DB::table('roles')->delete();
         \DB::table('roles')->insert([
         ['id' => 1, 'name' => 'Admin',     'slug' => 'admin',     'created_at' => now(), 'updated_at' => now()],
         ['id' => 2, 'name' => 'Employer',  'slug' => 'employer',  'created_at' => now(), 'updated_at' => now()],

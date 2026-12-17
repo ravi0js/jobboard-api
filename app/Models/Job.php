@@ -8,7 +8,23 @@ class Job extends Model
 {
     use HasFactory;
     protected $fillable = [
-        'user_id','category_id', 'title','description','location','type','salary_min','salary_max','status','expire_at'];
+        'category_id', 'title','description','location','type','salary_min','salary_max','status','expires_at'];
+
+    protected $casts = ['expires_at' => 'datetime'];
+
+    /** Jobs that still accept applications. */
+    public function scopeOpen($query)
+    {
+        return $query->where('status', 'open')
+                     ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->status === 'open'
+            && ($this->expires_at === null || $this->expires_at->isFuture());
+    }
+
     public function employer()
     {
         return $this->belongsTo(User::class,'user_id');

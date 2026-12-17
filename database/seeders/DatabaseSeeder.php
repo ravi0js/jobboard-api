@@ -24,5 +24,10 @@ class DatabaseSeeder extends Seeder
         RoleSeeder::class,
         CategorySeeder::class,
     ]);
+
+        // Demo accounts use a known password, so never create them in production.
+        if (app()->environment('local')) {
+            $this->call(UserSeeder::class);
+        }
     }
 }
